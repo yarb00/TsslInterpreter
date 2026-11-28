@@ -22,11 +22,11 @@ internal readonly record struct LanguageInstruction(string CommandName, Language
 
 	public override readonly string ToString()
 	{
-		string result = $"{CommandName}>";
+		StringBuilder builder = new($"{CommandName}>");
 
-		foreach (LanguageString argument in CommandArguments) result += $" {argument};";
+		foreach (LanguageString argument in CommandArguments) builder.Append($" {argument};");
 
-		return result;
+		return builder.ToString();
 	}
 }
 
@@ -130,7 +130,7 @@ internal readonly record struct Script(string LanguageVersion, LanguageInstructi
 		return new(versionDeclaration.Value.LanguageVersion, [.. instructions], instructionIndexByLabel.ToFrozenDictionary(), sourceLines.Length);
 	}
 
-	public readonly string GetTreeFormatting()
+	public readonly string GetStructureTree()
 	{
 		StringBuilder builder = new();
 

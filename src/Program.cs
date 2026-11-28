@@ -35,11 +35,17 @@ internal static class Program
 
 	public const string Website = "https://tssl.yarb00.dev";
 
+	public const string UserAgentWebsite = Website;
+
+	public const string LanguageName = "Too Simple Scripting Language";
+
+	public const string LanguageFileExtension = "toosimple";
+
 	// The full name of the license, including its version (if applicable) and the word "License".
 	public const string LicenseName = "Mozilla Public License 2.0";
 
 	// The webpage that serves the full text of the license and will continue serving it in the future.
-	public const string LicenseUrl = $"{Website}/license/interpreter/v0.7.0+";
+	public const string LicenseWebsite = $"{Website}/license/interpreter/v0.7.0+";
 
 	public static readonly Version Version = Assembly.GetExecutingAssembly().GetName().Version
 		?? throw new UnreachableException("Assembly version cannot be null.");
@@ -52,6 +58,8 @@ internal static class Program
 	private const string issueReportBaseUrl = $"{Website}/issue/report/client";
 
 	private static readonly string title = $"{FriendlyName} v{FriendlyVersion}";
+
+	private static readonly string separator = new('=', title.Length);
 
 	private static readonly FrozenDictionary<ProgramError, string> messageByError = new Dictionary<ProgramError, string>
 	{
@@ -74,24 +82,36 @@ internal static class Program
 
 		switch (args)
 		{
-			case ["--help"] or ["-h"]: PrintUsage(); break;
-
-			case [_, "--parse-only"] or [_, "-p"]: Console.WriteLine((await ParseScriptFromFileAsync(args[0])).GetTreeFormatting()); break;
-
-			case ["--check-updates"] or ["-u"]: await CheckForUpdatesAsync(); break;
-
-			case ["--version"] or ["-v"]: Console.WriteLine(FullVersion); break;
-
-			case [['-', .. string rest]]:
+			case ["--help" or "-h"]:
 				PrintUsage();
-				Panic(ProgramError.InvalidCliArguments, $"Invalid option `-{rest}`.");
 				break;
 
-			case [string filePath]: await ExecuteScriptFromFileAsync(filePath); break;
+			case [string filePath, "--parse-only" or "-p"]:
+				Console.WriteLine((await ParseScriptFromFileAsync(filePath)).GetStructureTree());
+				break;
+
+			case ["--check-updates" or "-u"]:
+				await CheckForUpdatesAsync();
+				break;
+
+			case ["--version" or "-v"]:
+				Console.WriteLine(FullVersion);
+				break;
+
+			case ["--parse-only" or "-p"] or ["--parse-only" or "-p", _]:
+				PrintUsageAndPanic("The correct argument format is `<path> -p` or `<path> --parse-only`.");
+				break;
+
+			case [['-', .. string rest]]:
+				PrintUsageAndPanic($"Unknown option `-{rest}`.");
+				break;
+
+			case [string filePath]:
+				await ExecuteScriptFromFileAsync(filePath);
+				break;
 
 			default:
-				PrintUsage();
-				Panic(ProgramError.InvalidCliArguments);
+				PrintUsageAndPanic();
 				break;
 		}
 	}
@@ -103,7 +123,7 @@ internal static class Program
 
 		Exit(message, exitCode: (int)error);
 
-		throw new UnreachableException("Program.Exit will always kill the process if argument exitCode is not null.");
+		throw new UnreachableException("Program.Exit does not return if exitCode is not null.");
 	}
 
 	public static void Exit(string? message = null, int? exitCode = 0)
@@ -111,10 +131,9 @@ internal static class Program
 		if (message is not null || exitCode is not (0 or null))
 		{
 			Console.WriteLine();
-			Console.WriteLine(new string('=', title.Length));
+			Console.WriteLine(separator);
 
-			if (exitCode is 0 or null) Console.Write($"{FriendlyName} exited");
-			else Console.Write($"{FriendlyName} exited with code {exitCode}");
+			Console.Write(exitCode is 0 or null ? $"{FriendlyName} exited" : $"{FriendlyName} exited with code {exitCode}");
 
 			if (message is null) Console.WriteLine('.');
 			else
@@ -127,26 +146,32 @@ internal static class Program
 		if (exitCode is not null) Environment.Exit(exitCode.Value);
 	}
 
+	private static void PrintUsageAndPanic(string? cause = null)
+	{
+		PrintUsage();
+		Panic(ProgramError.InvalidCliArguments, cause);
+	}
+
 	private static void PrintUsage()
 	{
 		string prefix = Path.GetFileName(Environment.GetCommandLineArgs()[0]);
 
-		if (!prefix.IsEmpty) prefix += " ";
+		if (!prefix.IsEmpty) prefix += ' ';
 
 		Console.WriteLine($"""
 			 _____
 			|_   _|
 			  | |  <  <  |
 			  |_|   >  > |__
-			[ TOO SIMPLE SCRIPTING LANGUAGE ]
+			[ {LanguageName.ToUpperOrdinal()} ]
 
 			Welcome to {title}. Usage:
-				Run a script file (*.toosimple):
+				Run a script file (*.{LanguageFileExtension}):
 					{prefix}<path>
 				Print this text (usage):
 					{prefix}-h
 					{prefix}--help
-				Parse a script file (*.toosimple) and print its syntax structure:
+				Parse a script file (*.{LanguageFileExtension}) and print its syntax structure without actually running it:
 					{prefix}<path> -p
 					{prefix}<path> --parse-only
 				Check for updates (THIS OPTION WILL CONTACT THE UPDATE SERVER BY DEFAULT!):
@@ -161,7 +186,7 @@ internal static class Program
 			The source code of {FriendlyName} is licensed under the {LicenseName}.
 			You should have received a file named "LICENSE.txt" with this executable. It contains the full text of the {LicenseName}.
 			If you do not have this file, you can get the full text of the {LicenseName} online at:
-			{LicenseUrl}
+			{LicenseWebsite}
 			""");
 	}
 
@@ -171,8 +196,14 @@ internal static class Program
 
 		Console.WriteLine(Updater.UpdateDataLocation switch
 		{
-			UpdateDataLocation.Server => "Update data will be fetched from a remote server. To use a local file, set the \"TSSL_INTERPRETER_LOCAL_UPDATE_DATA_PATH\" environment variable to the path of the update data file.",
-			UpdateDataLocation.Local => "Update data will be loaded from a local file. To fetch update data from the server, unset the \"TSSL_INTERPRETER_LOCAL_UPDATE_DATA_PATH\" environment variable.",
+			UpdateDataLocation.Server => $"""
+				Update data will be fetched from a remote server.
+				To use a local file instead, set the "{Updater.UpdateDataLocationEnvironmentVariableName}" environment variable to an update data file path.
+				""",
+			UpdateDataLocation.Local => $"""
+				Update data will be loaded from a local file.
+				To fetch update data from the server instead, unset the "{Updater.UpdateDataLocationEnvironmentVariableName}" environment variable.
+				""",
 			_ => throw new UnreachableException("Update data location is invalid."),
 		});
 
@@ -191,9 +222,9 @@ internal static class Program
 
 	private static async Task ExecuteScriptFromFileAsync(string filePath)
 	{
-		Script script = await ParseScriptFromFileAsync(filePath);
+		_ = await ParseScriptFromFileAsync(filePath);
 
-		throw new NotImplementedException();
+		throw new NotImplementedException("Script execution is not yet implemented.");
 	}
 
 	private static async Task<Script> ParseScriptFromFileAsync(string filePath)
@@ -203,9 +234,9 @@ internal static class Program
 		{
 			sourceLines = await File.ReadAllLinesAsync(filePath, Encoding.UTF8);
 		}
-		catch
+		catch (Exception e)
 		{
-			Panic(ProgramError.ScriptFileReadingFailed);
+			Panic(ProgramError.ScriptFileReadingFailed, e.Message);
 			throw;
 		}
 
@@ -258,6 +289,8 @@ internal static class Program
 
 				**OS**: `{RuntimeInformation.OSDescription}`
 
+				**RID**: `{RuntimeInformation.RuntimeIdentifier}`
+
 				## Exception details
 
 				```
@@ -277,7 +310,7 @@ internal static class Program
 
 			If you know what you're doing, here are advanced details:
 			{e}
-			{new string('=', title.Length)}
+			{separator}
 			""", exitCode: null);
 	}
 }

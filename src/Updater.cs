@@ -44,6 +44,8 @@ internal readonly record struct ProgramVersion(ulong Major, ulong Minor, ulong P
 
 internal static class Updater
 {
+	public const string UpdateDataLocationEnvironmentVariableName = "TSSL_INTERPRETER_LOCAL_UPDATE_DATA_PATH";
+
 	public static readonly UpdateDataLocation UpdateDataLocation;
 
 	private const string updateDataServerPath = $"{Program.Website}/update/data/client/release.tssl-update-data.json";
@@ -52,7 +54,7 @@ internal static class Updater
 
 	static Updater()
 	{
-		updateDataLocalPath = Environment.GetEnvironmentVariable("TSSL_INTERPRETER_LOCAL_UPDATE_DATA_PATH") ?? string.Empty;
+		updateDataLocalPath = Environment.GetEnvironmentVariable(UpdateDataLocationEnvironmentVariableName) ?? string.Empty;
 		UpdateDataLocation = updateDataLocalPath.IsEmptyOrWhitespace ? UpdateDataLocation.Server : UpdateDataLocation.Local;
 	}
 
@@ -66,7 +68,7 @@ internal static class Updater
 				{
 					using HttpClient httpClient = new(); // Fine because the interpreter fetches the update data, then prints it and immediately exits.
 					httpClient.DefaultRequestHeaders.Accept.Add(new("application/json"));
-					httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"{Program.Name}/{Program.FriendlyVersion} (+{Program.Website})");
+					httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"{Program.Name}/{Program.FriendlyVersion} (+{Program.UserAgentWebsite})");
 					try
 					{
 						return await httpClient.GetStringAsync(updateDataServerPath);

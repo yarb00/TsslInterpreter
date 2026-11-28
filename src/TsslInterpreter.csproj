@@ -14,9 +14,11 @@
     <VersionPrefix>0.7.0</VersionPrefix>
     <VersionSuffix>dev</VersionSuffix>
   </PropertyGroup>
+
   <ItemGroup>
     <Content CopyToOutputDirectory="PreserveNewest" Include="$(RepositoryRoot)LICENSE.txt" />
   </ItemGroup>
+
   <!-- Work around https://github.com/dotnet/runtime/issues/136007 -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64'">
     <LinkerArg Include="-Wl,-no_fixup_chains" />

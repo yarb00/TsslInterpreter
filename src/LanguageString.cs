@@ -9,7 +9,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace TsslInterpreter;
 
@@ -53,16 +55,47 @@ internal readonly struct LanguageString(params ReadOnlySpan<LanguageStringAtom> 
 
 	public static LanguageString Create(params ReadOnlySpan<LanguageStringAtom> atoms) => new(atoms);
 
+	public readonly LanguageString Flatten()
+	{
+		// default(LanguageString) and [] should be an empty string
+		if (atoms.IsDefaultOrEmpty) return string.Empty;
+
+		List<LanguageStringAtom> newAtoms = [];
+
+		StringBuilder buffer = new();
+
+		foreach (LanguageStringAtom atom in atoms)
+		{
+			if (atom is null) continue;
+			else if (atom is string @string) buffer.Append(@string);
+			else if (atom is LanguageStringInterpolation interpolation)
+			{
+				if (buffer.Length != 0)
+				{
+					newAtoms.Add(buffer.ToString());
+					buffer.Clear();
+				}
+
+				newAtoms.Add(interpolation);
+			}
+			else throw new UnreachableException("Language string atom is invalid.");
+		}
+
+		if (buffer.Length != 0) newAtoms.Add(buffer.ToString());
+
+		return new([.. newAtoms]);
+	}
+
 	public readonly string Calculate(int line, IReadOnlyDictionary<string, string> variables)
 	{
 		// default(LanguageString) and [] should be an empty string
 		if (atoms.IsDefaultOrEmpty) return string.Empty;
 
-		string result = string.Empty;
+		StringBuilder builder = new();
 
-		foreach (LanguageStringAtom atom in atoms) result += atom.Calculate(line, variables);
+		foreach (LanguageStringAtom atom in atoms) builder.Append(atom.Calculate(line, variables));
 
-		return result;
+		return builder.ToString();
 	}
 
 	public override readonly string ToString()
@@ -70,16 +103,16 @@ internal readonly struct LanguageString(params ReadOnlySpan<LanguageStringAtom> 
 		// default(LanguageString) and [] should be an empty string
 		if (atoms.IsDefaultOrEmpty) return string.Empty;
 
-		string result = string.Empty;
+		StringBuilder builder = new();
 
-		foreach (LanguageStringAtom atom in atoms) result += atom switch
+		foreach (LanguageStringAtom atom in Flatten()) builder.Append(atom switch
 		{
 			null => string.Empty,
 			string @string => @string.Replace(@"\", @"\\").Replace(@";", @"\;"),
 			LanguageStringInterpolation interpolation => $"\\({interpolation.VariableName})",
-		};
+		});
 
-		return result;
+		return builder.ToString();
 	}
 
 	IEnumerator<LanguageStringAtom> IEnumerable<LanguageStringAtom>.GetEnumerator() => ((IEnumerable<LanguageStringAtom>)atoms).GetEnumerator();
