@@ -37,15 +37,19 @@ internal static class Program
 
 	public const string UserAgentWebsite = Website;
 
-	public const string LanguageName = "Too Simple Scripting Language";
-
-	public const string LanguageFileExtension = "toosimple";
-
 	// The full name of the license, including its version (if applicable) and the word "License".
 	public const string LicenseName = "Mozilla Public License 2.0";
 
 	// The webpage that serves the full text of the license and will continue serving it in the future.
 	public const string LicenseWebsite = $"{Website}/license/interpreter/v0.7.0+";
+
+	public const string LanguageName = "Too Simple Scripting Language";
+
+	public const string LanguageFileExtension = "toosimple";
+
+	public static readonly string[] SupportedLanguageVersions = ["0.7"];
+
+	public static readonly string[] DeprecatedLanguageVersions = ["0.2", "0.3", "0.4", "0.5", "0.6"];
 
 	public static readonly Version Version = Assembly.GetExecutingAssembly().GetName().Version
 		?? throw new UnreachableException("Assembly version cannot be null.");
@@ -86,7 +90,7 @@ internal static class Program
 				PrintUsage();
 				break;
 
-			case [string filePath, "--parse-only" or "-p"]:
+			case [string filePath, "--parse-only" or "-p"] when !filePath.StartsWith('-'):
 				Console.WriteLine((await ParseScriptFromFileAsync(filePath)).GetStructureTree());
 				break;
 
@@ -146,6 +150,7 @@ internal static class Program
 		if (exitCode is not null) Environment.Exit(exitCode.Value);
 	}
 
+	[DoesNotReturn]
 	private static void PrintUsageAndPanic(string? cause = null)
 	{
 		PrintUsage();
@@ -180,6 +185,8 @@ internal static class Program
 				Print the version of {FriendlyName}:
 					{prefix}-v
 					{prefix}--version
+
+			The following {LanguageName} versions are supported: `{string.Join("`, `", SupportedLanguageVersions)}`.
 
 			Visit {Website} for more information.
 
@@ -222,9 +229,17 @@ internal static class Program
 
 	private static async Task ExecuteScriptFromFileAsync(string filePath)
 	{
-		_ = await ParseScriptFromFileAsync(filePath);
+		Script script = await ParseScriptFromFileAsync(filePath);
 
-		throw new NotImplementedException("Script execution is not yet implemented.");
+		try
+		{
+			await ScriptExecutor.RunToEndAsync(script);
+		}
+		catch (InvalidScriptException e)
+		{
+			ReportScriptError(e);
+			throw;
+		}
 	}
 
 	private static async Task<Script> ParseScriptFromFileAsync(string filePath)
@@ -256,6 +271,7 @@ internal static class Program
 		return script;
 	}
 
+	[DoesNotReturn]
 	private static void ReportScriptError(InvalidScriptException exception)
 	{
 		StringBuilder builder = new();

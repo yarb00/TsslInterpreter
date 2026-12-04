@@ -32,10 +32,6 @@ internal readonly record struct LanguageInstruction(string CommandName, Language
 
 internal readonly record struct Script(string LanguageVersion, LanguageInstruction[] Instructions, FrozenDictionary<string, int> InstructionIndexByLabel, int TotalSourceLines)
 {
-	private static readonly string[] supportedLanguageVersions = ["0.7"];
-
-	private static readonly string[] deprecatedLanguageVersions = ["0.2", "0.3", "0.4", "0.5", "0.6"];
-
 	private enum ArgumentParsingState
 	{
 		JustStarted,
@@ -77,8 +73,8 @@ internal readonly record struct Script(string LanguageVersion, LanguageInstructi
 
 				if (line[header.Length] != ' ') throw InvalidScriptException.InvalidSyntax(index + 1, $"A single space is required after `{header}` in the language version declaration, but the script declares: `{line}`.");
 
-				if (supportedLanguageVersions.Contains(version, StringComparer.OrdinalIgnoreCase)) versionDeclaration = (version, index + 1);
-				else if (deprecatedLanguageVersions.Contains(version, StringComparer.OrdinalIgnoreCase)) throw InvalidScriptException.DeprecatedLanguageVersion(index + 1, version);
+				if (Program.SupportedLanguageVersions.Contains(version, StringComparer.OrdinalIgnoreCase)) versionDeclaration = (version, index + 1);
+				else if (Program.DeprecatedLanguageVersions.Contains(version, StringComparer.OrdinalIgnoreCase)) throw InvalidScriptException.DeprecatedLanguageVersion(index + 1, version);
 				else throw InvalidScriptException.UnknownLanguageVersion(index + 1, version);
 
 				continue;
