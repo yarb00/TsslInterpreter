@@ -103,3 +103,10 @@ jobs:
           name: ${{ env.UPLOAD_NAME }}
           path: ${{ env.OUTPUT_PATH }}
           if-no-files-found: error
+
+      - name: Test the built binary
+        run: ./${{ env.OUTPUT_PATH }}/tssl --version
+
+      - name: Test the built binary (macOS x64)
+        if: runner.os == 'macOS'
+        run: arch -x86_64 ./${{ env.OUTPUT_PATH }}/tssl --version
