@@ -1,5 +1,3 @@
-# https://tssl.yarb00.dev
-
 name: Build
 
 on:
@@ -87,6 +85,10 @@ jobs:
         if: runner.os == 'macOS'
         run: codesign --force --sign - artifacts/macos-universal/tssl
 
+      - name: Copy the license file (macOS)
+        if: runner.os == 'macOS'
+        run: cp ${{ env.OUTPUT_PATH_BASE }}_osx-arm64/LICENSE.txt artifacts/macos-universal/LICENSE.txt
+
       - name: Set the output path (macOS)
         if: runner.os == 'macOS'
         run: echo "OUTPUT_PATH=artifacts/macos-universal" >> $GITHUB_ENV
@@ -101,3 +103,10 @@ jobs:
           name: ${{ env.UPLOAD_NAME }}
           path: ${{ env.OUTPUT_PATH }}
           if-no-files-found: error
+
+      - name: Test the built binary
+        run: ./${{ env.OUTPUT_PATH }}/tssl --version
+
+      - name: Test the built binary (macOS x64)
+        if: runner.os == 'macOS'
+        run: arch -x86_64 ./${{ env.OUTPUT_PATH }}/tssl --version
