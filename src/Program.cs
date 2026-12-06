@@ -68,7 +68,7 @@ internal static class Program
 	private static readonly FrozenDictionary<ProgramError, string> messageByError = new Dictionary<ProgramError, string>
 	{
 		[ProgramError.Unknown] = "An error occurred.",
-		[ProgramError.InvalidCliArguments] = "Received arguments are invalid.",
+		[ProgramError.InvalidCliArguments] = "The received arguments are invalid.",
 		[ProgramError.ScriptFileReadingFailed] = "An error occurred while reading the script file.",
 		[ProgramError.EmptyScriptFile] = "The script file is empty.",
 	}.ToFrozenDictionary();
@@ -173,10 +173,10 @@ internal static class Program
 			Welcome to {title}. Usage:
 				Run a script file (*.{LanguageFileExtension}):
 					{prefix}<path>
-				Print this text (usage):
+				Print this message (usage):
 					{prefix}-h
 					{prefix}--help
-				Parse a script file (*.{LanguageFileExtension}) and print its syntax structure without actually running it:
+				Parse a script file (*.{LanguageFileExtension}) and print its syntax structure without running it:
 					{prefix}<path> -p
 					{prefix}<path> --parse-only
 				Check for updates (THIS OPTION WILL CONTACT THE UPDATE SERVER BY DEFAULT!):
@@ -205,11 +205,11 @@ internal static class Program
 		{
 			UpdateDataLocation.Server => $"""
 				Update data will be fetched from a remote server.
-				To use a local file instead, set the "{Updater.UpdateDataLocationEnvironmentVariableName}" environment variable to an update data file path.
+				To use a local file instead, set the `{Updater.UpdateDataLocationEnvironmentVariableName}` environment variable to an update data file path.
 				""",
 			UpdateDataLocation.Local => $"""
 				Update data will be loaded from a local file.
-				To fetch update data from the server instead, unset the "{Updater.UpdateDataLocationEnvironmentVariableName}" environment variable.
+				To fetch update data from the server instead, unset the `{Updater.UpdateDataLocationEnvironmentVariableName}` environment variable.
 				""",
 			_ => throw new UnreachableException("Update data location is invalid."),
 		});

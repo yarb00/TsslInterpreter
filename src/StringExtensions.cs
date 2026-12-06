@@ -20,8 +20,12 @@ internal static partial class StringExtensions
 		public bool IsValidLanguageIdentifier => !@string.IsEmptyOrWhitespace && GetValidLanguageIdentifierRegex().IsMatch(@string);
 
 		public string LanguageTrim() => @string.Trim(' ', '\t');
+
 		public string LanguageTrimStart() => @string.TrimStart(' ', '\t');
+
 		public string LanguageTrimEnd() => @string.TrimEnd(' ', '\t');
+
+		public string LanguageEscape() => @string.Replace(@"\", @"\\").Replace(@";", @"\;");
 	}
 
 	[GeneratedRegex("^[A-Za-z0-9_ ]+$")]

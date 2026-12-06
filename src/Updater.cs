@@ -75,7 +75,7 @@ internal static class Updater
 					}
 					catch
 					{
-						Program.Panic(message: $"An error occurred while fetching the update data from the server (\"{updateDataServerPath}\").");
+						Program.Panic(message: $"An error occurred while fetching the update data from the server (`{updateDataServerPath}`).");
 						throw;
 					}
 				}
@@ -87,7 +87,7 @@ internal static class Updater
 				}
 				catch
 				{
-					Program.Panic(message: $"An error occurred while reading the update data from file (\"{updateDataLocalPath}\").");
+					Program.Panic(message: $"An error occurred while reading the update data from file (`{updateDataLocalPath}`).");
 					throw;
 				}
 
@@ -114,10 +114,10 @@ internal static class Updater
 		}
 
 		if (!updateData.TryGetProperty("latest_branch_version", out JsonElement latestVersionElement))
-			Program.Panic(message: "The update data is invalid (JSON property \"latest_branch_version\" is not found).");
+			Program.Panic(message: "The update data is invalid (JSON property `latest_branch_version` is not found).");
 
 		if (!updateData.TryGetProperty("latest_branch_version_info", out JsonElement detailsUrlElement))
-			Program.Panic(message: "The update data is invalid (JSON property \"latest_branch_version_info\" is not found).");
+			Program.Panic(message: "The update data is invalid (JSON property `latest_branch_version_info` is not found).");
 
 		ProgramVersion latestVersion;
 		try
@@ -126,7 +126,7 @@ internal static class Updater
 		}
 		catch
 		{
-			Program.Panic(message: "The update data is invalid (JSON property \"latest_branch_version\" is not a valid version).");
+			Program.Panic(message: "The update data is invalid (JSON property `latest_branch_version` is not a valid version).");
 			throw;
 		}
 
@@ -137,7 +137,7 @@ internal static class Updater
 		}
 		catch
 		{
-			Program.Panic(message: "The update data is invalid (JSON property \"latest_branch_version_info\" is not a valid URL).");
+			Program.Panic(message: "The update data is invalid (JSON property `latest_branch_version_info` is not a valid URL).");
 			throw;
 		}
 

@@ -108,7 +108,7 @@ internal readonly struct LanguageString(params ReadOnlySpan<LanguageStringAtom> 
 		foreach (LanguageStringAtom atom in Flatten()) builder.Append(atom switch
 		{
 			null => string.Empty,
-			string @string => @string.Replace(@"\", @"\\").Replace(@";", @"\;"),
+			string @string => @string.LanguageEscape(),
 			LanguageStringInterpolation interpolation => $"\\({interpolation.VariableName})",
 		});
 
